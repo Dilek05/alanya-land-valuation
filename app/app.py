@@ -14,8 +14,13 @@ COURSE = 'CME434 Geographic Information Systems · Karabük University'
 st.set_page_config(page_title='Alanya Arsa Değerleme', page_icon='🗺️', layout='wide')
 
 # Harita kütüphanesi (Leaflet) uygulamanın içinden sunulur → çalışırken CDN / harici kaynak gerekmez
-folium.Map.default_js = [('leaflet', '/app/static/leaflet.js')]
-folium.Map.default_css = [('leaflet_css', '/app/static/leaflet.css')]
+# (data: URI olarak gömülür; adres öneki ne olursa olsun çalışır — Streamlit Cloud uygulamayı /~/+/ altında sunar)
+import base64
+from pathlib import Path as _P
+_S = _P(__file__).parent / 'static'
+_b64 = lambda f: base64.b64encode((_S / f).read_bytes()).decode()
+folium.Map.default_js = [('leaflet', 'data:text/javascript;base64,' + _b64('leaflet.js'))]
+folium.Map.default_css = [('leaflet_css', 'data:text/css;base64,' + _b64('leaflet.css'))]
 
 
 def header():
@@ -130,7 +135,7 @@ with tabs[1]:
                 x1.metric('İlan birim fiyatı', f'{tl(pr / ar)} TL/m²'); x2.metric('Model tahmini', f'{tl(p)} TL/m²')
                 x3.metric('Fark', f'{(ratio - 1) * 100:+.0f}%')
                 st.caption(f'Makul aralık: {tl(p * (1 - FAIR_BAND) * ar)} – {tl(p * (1 + FAIR_BAND) * ar)} TL')
-                mm = base_map(13, [lat, lon]); folium.Marker([lat, lon], tooltip=lab).add_to(mm)
+                mm = base_map(13, [lat, lon]); folium.CircleMarker([lat, lon], radius=9, color='#000', weight=2, fill=True, fill_color={'Ucuz': '#1a9850', 'Makul': '#fdae61', 'Pahalı': '#d73027'}[lab], fill_opacity=.9, tooltip=lab).add_to(mm)
                 st_folium(mm, height=330, use_container_width=True, returned_objects=[], key='map2')
 
 # ================================================================== 3. ARSA ARA
