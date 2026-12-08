@@ -10,7 +10,7 @@
 
 **Study area:** Alanya district, Antalya, Türkiye (~1,500–1,800 km²)
 **Live application:** https://alanya-arsa-degerleme.streamlit.app
-**Zenodo DOI:** [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24987529.svg)](https://doi.org/10.5281/zenodo.24987529)
+**Zenodo DOI:** [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24987703.svg)](https://doi.org/10.5281/zenodo.24987703)
 
 > Results are guidance only and are not an official appraisal by a licensed valuation expert.
 
