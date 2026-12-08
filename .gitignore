@@ -1,0 +1,11 @@
+# Ham ilan verisi (URL, ilan no) – herkese açık repoya konmaz
+data/raw/*
+!data/raw/.gitkeep
+*.xlsx~
+~$*.xlsx
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+.env
+PROJE_KAYDI.md
+models/model_v[2-9]*.joblib
