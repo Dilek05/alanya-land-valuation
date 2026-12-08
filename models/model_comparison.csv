@@ -1,0 +1,5 @@
+Model,R²(log) mekânsal CV,R² (TL/m²),RMSE (TL/m²),MAE (TL/m²),R²(log) varsayılan ayar,R²(log) rastgele CV,Süre (sn),En iyi parametreler
+Ridge (taban),0.452,0.014,12812,6905,0.452,0.574,0.1,{}
+Random Forest,0.537,0.274,10992,5642,0.471,0.605,46.6,"{""n_estimators"": 400, ""min_samples_leaf"": 8, ""max_features"": 0.5, ""max_depth"": 10}"
+XGBoost,0.5,0.239,11255,5826,0.364,0.589,15.4,"{""subsample"": 1.0, ""n_estimators"": 400, ""min_child_weight"": 1, ""max_depth"": 4, ""learning_rate"": 0.02, ""colsample_bytree"": 0.5}"
+LightGBM,0.499,0.247,11197,5802,0.433,0.601,9.1,"{""subsample_freq"": 1, ""subsample"": 0.7, ""num_leaves"": 31, ""n_estimators"": 200, ""min_child_samples"": 10, ""learning_rate"": 0.02, ""colsample_bytree"": 0.5}"
