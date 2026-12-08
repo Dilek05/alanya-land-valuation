@@ -1,0 +1,33 @@
+{
+ "default_scenario": {
+  "log_area": 7.1751070849606675,
+  "hisseli": 0,
+  "emlak_ofisi": 1,
+  "imar_Belirtilmemis": 1,
+  "imar_Konut": 0.0,
+  "imar_Tarla/Bahce": 0.0,
+  "imar_Ticari": 0.0,
+  "imar_Villa": 0.0,
+  "imar_Zeytinlik": 0.0,
+  "ndvi": 0.0,
+  "ndbi": 0.0,
+  "mndwi": 0.0,
+  "night_light": 0.0,
+  "elevation": 0.0,
+  "slope": 0.0,
+  "built_share_500m": 0.0,
+  "built_change_2015_2025": 0.0,
+  "dist_center": 0.0,
+  "dist_main_road": 0.0,
+  "dist_any_road": 0.0,
+  "dist_transit": 0.0,
+  "dist_school": 0.0,
+  "dist_university": 0.0,
+  "dist_hospital": 0.0,
+  "dist_park": 0.0,
+  "dist_river": 0.0,
+  "dist_coast": 0.0
+ },
+ "median_pred_tl_m2": 1663.7730712890625,
+ "cells": 1898304
+}
