@@ -1,7 +1,7 @@
 # A GIS and ML-Based Land Parcel Valuation System for Decision Support – Alanya
 
 **Course:** CME434 Geographic Information Systems, Department of Computer Engineering, Karabük University
-**Supervisor:** Dr. Öğr. Üyesi Sohaib K. M. Abujayyab
+Supervisor: Dr. Öğr. Üyesi Sohaib K. M. Abujayyab
 
 | Group member | Student no |
 |---|---|
@@ -22,6 +22,8 @@ It combines **302 manually collected "Satılık Arsa" listings** (sahibinden.com
 with **8 remote-sensing features** (Google Earth Engine) and **10 accessibility features** (OpenStreetMap).
 
 ## Pipeline
+A guided, executed walkthrough of all results is in [`notebooks/alanya_land_valuation_walkthrough.ipynb`](notebooks/alanya_land_valuation_walkthrough.ipynb).
+
 | Step | Script | Output |
 |---|---|---|
 | Study area + Sentinel-2 RGB | `gee/01_alanya_sentinel2_rgb.js` | figure 02 |
