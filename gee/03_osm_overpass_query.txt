@@ -1,0 +1,17 @@
+/* CME434 – Alanya OpenStreetMap verisi
+   overpass-turbo.eu → bu sorguyu yapıştır → Çalıştır → Dışa aktar → GeoJSON → indir */
+[out:json][timeout:240];
+area["name"="Alanya"]["boundary"="administrative"]["admin_level"="6"]->.a;
+(
+  relation(pivot.a);                                                    // ilçe sınırı
+  node["place"~"^(town|village|suburb|neighbourhood|quarter|hamlet)$"](area.a);  // mahalle / köy merkezleri
+  way["highway"~"^(motorway|trunk|primary|secondary|tertiary)$"](area.a);       // ana yollar
+  node["highway"="bus_stop"](area.a);                                   // toplu taşıma
+  nwr["amenity"="bus_station"](area.a);
+  nwr["amenity"~"^(school|university|college)$"](area.a);               // okul / üniversite
+  nwr["amenity"="hospital"](area.a);                                    // hastane
+  nwr["leisure"="park"](area.a);                                        // park
+  way["natural"="coastline"](area.a);                                   // kıyı çizgisi
+  way["waterway"="river"](area.a);                                      // akarsu
+);
+out geom;
