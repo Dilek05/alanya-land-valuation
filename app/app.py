@@ -5,9 +5,9 @@ import numpy as np, pandas as pd, streamlit as st, folium
 from streamlit_folium import st_folium
 from core import (Engine, IMAR, IMAR_TR, POI_LAYERS, FAIR_BAND, ASSETS, MODELS, DATA, template_csv, template_geojson)
 
-# ------------------------------------------------------------------ proje bilgileri (en son doldurulacak)
+# ------------------------------------------------------------------ proje bilgileri
 PROJECT = 'A GIS and ML-Based Land Parcel Valuation System for Decision Support – Alanya'
-MEMBERS = ['Dilek Ünlü (……)', '…… (……)']
+MEMBERS = ['Dilek ÜNLÜ (2210213049)', 'Saliha ÇELİK (2210213058)']
 SUPERVISOR = 'Dr. Öğr. Üyesi Sohaib K. M. Abujayyab'
 COURSE = 'CME434 Geographic Information Systems · Karabük University'
 

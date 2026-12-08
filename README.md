@@ -5,8 +5,8 @@
 
 | Group member | Student no |
 |---|---|
-| Dilek Ünlü | ……… |
-| ……… | ……… |
+| Dilek ÜNLÜ | 2210213049 |
+| Saliha ÇELİK | 2210213058 |
 
 **Study area:** Alanya district, Antalya, Türkiye (~1,500–1,800 km²)
 **Live application:** https://alanya-arsa-degerleme.streamlit.app
