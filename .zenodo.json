@@ -1,0 +1,9 @@
+{
+  "title": "A GIS and ML-Based Land Parcel Valuation System for Decision Support – Alanya",
+  "upload_type": "software",
+  "description": "CME434 Geographic Information Systems final project, Department of Computer Engineering, Karabük University. Supervisor: Dr. Öğr. Üyesi Sohaib K. M. Abujayyab. Estimates land value (TL/m²) in Alanya, Türkiye from 302 manually collected listings, Sentinel-2/VIIRS/DEM/WorldCover/GHSL features (Google Earth Engine) and OpenStreetMap accessibility features; compares Ridge, Random Forest, XGBoost and LightGBM with spatial block cross-validation; publishes a 30 m value map and a Streamlit decision support application (https://alanya-arsa-degerleme.streamlit.app).",
+  "creators": [{"name": "Ünlü, Dilek", "affiliation": "Karabük University"}],
+  "contributors": [{"name": "Abujayyab, Sohaib K. M.", "type": "Supervisor", "affiliation": "Karabük University"}],
+  "keywords": ["GIS", "land valuation", "machine learning", "spatial cross-validation", "Sentinel-2", "OpenStreetMap", "Alanya", "Streamlit"],
+  "license": "MIT"
+}
