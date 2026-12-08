@@ -1,0 +1,14 @@
+{
+ "morans_I": 0.537,
+ "expected_I": -0.0033,
+ "z": 20.91,
+ "p_value": 0.001,
+ "k_neighbors": 8,
+ "lisa_counts": {
+  "Anlamsız": 104,
+  "Yüksek-Yüksek": 90,
+  "Düşük-Düşük": 85,
+  "Düşük-Yüksek": 15,
+  "Yüksek-Düşük": 8
+ }
+}
