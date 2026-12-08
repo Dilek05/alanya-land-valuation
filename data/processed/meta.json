@@ -1,0 +1,38 @@
+{
+ "features": [
+  "log_area",
+  "hisseli",
+  "emlak_ofisi",
+  "imar_Belirtilmemis",
+  "imar_Konut",
+  "imar_Tarla/Bahce",
+  "imar_Ticari",
+  "imar_Villa",
+  "imar_Zeytinlik",
+  "ndvi",
+  "ndbi",
+  "mndwi",
+  "night_light",
+  "elevation",
+  "slope",
+  "built_share_500m",
+  "built_change_2015_2025",
+  "dist_center",
+  "dist_main_road",
+  "dist_any_road",
+  "dist_transit",
+  "dist_school",
+  "dist_university",
+  "dist_hospital",
+  "dist_park",
+  "dist_river",
+  "dist_coast"
+ ],
+ "cleaning": {
+  "baslangic": 322,
+  "alan_filtresi_sonrasi": 320,
+  "aykiri_deger_sonrasi": 320,
+  "uydu_kapsami_disinda": 18,
+  "son": 302
+ }
+}
