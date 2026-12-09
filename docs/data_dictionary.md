@@ -35,3 +35,4 @@ Satellite features are the mean of a 7×7 pixel window (~100 m radius) around ea
 | dist_park | m | OSM leisure=park | OSM 08.12.2026 | vector |
 | dist_river | m | OSM waterway=river | OSM 08.12.2026 | vector |
 | dist_coast | m | seaward segments of the OSM district boundary (sea detected with global-land-mask, GLOBE 1 km) | – | vector |
+Data dictionary reviewed by Saliha ÇELİK.
