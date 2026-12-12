@@ -35,6 +35,7 @@ A guided, executed walkthrough of all results is in [`notebooks/alanya_land_valu
 | Models, spatial CV, SHAP | `src/09_train_models.py` | `models/`, figures 04–05 |
 | 30 m value map + price index | `src/10_value_map.py` | `data/processed/value_grid_30m.tif`, figures 06–07 |
 | Web app assets | `src/11_prepare_app_data.py` | `app/assets/` |
+| Grid features for re-mapping after retraining (90 m) | `src/12_prepare_grid_features.py` | `app/assets/grid_90m.npz` |
 
 ## Results
 **Spatial autocorrelation:** Global Moran's I = **0.537** (p = 0.001, 999 permutations, k = 8) → strong clustering, hence spatial block cross-validation.
@@ -57,7 +58,7 @@ Best model: **Random Forest**. Most important features (SHAP): distance to park,
 ## Web application (decision support system)
 `streamlit run app/app.py` — click-to-predict map, fair-price check (±15 %), search by budget/area/zoning,
 filters, scenario analysis (zoning change, new park/bus stop/school/hospital/road), price-index map,
-CSV/GeoJSON upload with template + validation, model retraining with before/after accuracy and versioning, downloads.
+CSV/GeoJSON upload with templates and validation (A: new listings, optionally with ready feature columns; B: feature data – new facility layer such as parks, bus/metro stops, schools, hospitals, roads), model retraining with before/after accuracy and versioning, automatic re-generation of the value map and price index after every update (90 m grid, before/after change by neighbourhood), downloads.
 **No external API is called at runtime**: all rasters and vectors are stored in `data/`, the Leaflet library is served
 from `app/static/`, and the OpenStreetMap basemap is optional (toggle in the sidebar).
 
@@ -73,7 +74,7 @@ VIIRS DNB monthly (NOAA) · Copernicus DEM GLO-30 · ESA WorldCover v200 · GHSL
 OpenStreetMap contributors (ODbL) · geoBoundaries ADM2 · global-land-mask (GLOBE). See `docs/data_dictionary.md`.
 
 ## Data policy and limitations
-* Raw listing data (URLs, listing numbers, saved pages) is **not** published; only model variables are.
+* Raw listing data (URLs, listing numbers, saved pages) is **not** published; only model variables are. Each listing has an anonymous `row_id`; the `row_id → İlan No → URL` table is in the private report appendix.
 * Locations are neighbourhood centroids (listing pages do not show parcel coordinates).
 * Zoning is derived from listing titles; emsal/KAKS and gabari were not consistently available and are not used.
 * 18 listings in Güzelbağ fell outside the satellite export and were excluded.
