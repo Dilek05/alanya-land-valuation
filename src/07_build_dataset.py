@@ -35,7 +35,8 @@ osm = ['dist_center', 'dist_main_road', 'dist_any_road', 'dist_transit', 'dist_s
        'dist_hospital', 'dist_park', 'dist_river', 'dist_coast']
 FEATURES = ['log_area', 'hisseli', 'emlak_ofisi'] + list(imar.columns) + names + osm
 d = d.rename(columns={'fiyat': 'price_tl'})
-out = d[['ilan_no', 'ilan_tarihi', 'latitude', 'longitude', 'x', 'y', 'mahalle', 'imar_durumu', 'area_m2', 'price_tl',
+d.insert(0, 'row_id', [f'L{i:03d}' for i in range(1, len(d) + 1)])   # anonim kimlik; ilan_no eşleşmesi özel ekte
+out = d[['row_id', 'ilan_no', 'ilan_tarihi', 'latitude', 'longitude', 'x', 'y', 'mahalle', 'imar_durumu', 'area_m2', 'price_tl',
          'unit_tl_m2'] + FEATURES]
 out.to_csv(R + 'data/raw/regression_dataset_with_ids.csv', index=False)          # gizli (ilan_no var)
 pub = out.drop(columns=['ilan_no'])

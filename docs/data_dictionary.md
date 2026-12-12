@@ -1,10 +1,13 @@
 # Data dictionary – `data/processed/regression_dataset.csv`
 
 302 listings · target: `unit_tl_m2` · CRS of `x`, `y`: EPSG:32636 (WGS 84 / UTM 36N)
+**Why `row_id` instead of `ilan_no`:** the guideline asks for `ilan_no` in the dataset but also says İlan No must not be published on GitHub/Zenodo. The public file therefore uses an anonymous `row_id`; the private appendix lists `row_id → İlan No → URL`.
+
 Satellite features are the mean of a 7×7 pixel window (~100 m radius) around each point.
 
 | Column | Unit | Source | Date | Resolution |
 |---|---|---|---|---|
+| row_id | text (L001…L302) | anonymous listing ID; maps to the real İlan No only in the private report appendix (Appendix A) | – | – |
 | latitude, longitude | degrees (WGS84) | OSM place node of the listing's neighbourhood | OSM export 08.12.2026 | neighbourhood centroid |
 | x, y | m (UTM 36N) | derived from latitude/longitude | – | – |
 | mahalle | text | listing page | 08.12.2026 | – |
