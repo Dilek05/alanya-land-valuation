@@ -10,7 +10,7 @@ Supervisor: Dr. Öğr. Üyesi Sohaib K. M. Abujayyab
 
 **Study area:** Alanya district, Antalya, Türkiye (~1,500–1,800 km²)
 **Live application:** https://alanya-arsa-degerleme.streamlit.app
-**Zenodo DOI:** [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25135765.svg)](https://doi.org/10.5281/zenodo.25135765)
+**Zenodo DOI:** [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25136917.svg)](https://doi.org/10.5281/zenodo.25136917)
 
 > Results are guidance only and are not an official appraisal by a licensed valuation expert.
 
