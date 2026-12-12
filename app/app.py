@@ -300,11 +300,15 @@ with tabs[5]:
                 if len(fv) and st.button('Tesisleri ekle ve haritayı yeniden hesapla', type='primary', key='btn_fac'):
                     with st.spinner('Mesafeler güncelleniyor, harita yeniden üretiliyor…'):
                         n = E.add_facilities(fv)
-                        if also:
+                        if n == 0:
+                            st.session_state['fac_dup'] = True
+                        elif also:
                             st.session_state['retrain'] = E.retrain(None, f'{n} yeni tesis ({upf.name})')
                         else:
                             E.refresh_map(f'{n} yeni tesis eklendi'); st.session_state['fac_only'] = n
                     st.rerun()
+            if st.session_state.pop('fac_dup', False):
+                st.warning('Bu tesisler zaten eklenmiş; tekrar eklenmedi, model değişmedi.')
     st.divider()
     if 'retrain' in st.session_state:
         r = st.session_state['retrain']
@@ -319,7 +323,7 @@ with tabs[5]:
         m2.metric('Harita medyanı (güncel)', f"{tl(mp['median_after'])} TL/m²",
                   f"{(mp['median_after'] / mp['median_before'] - 1) * 100:+.1f}%")
         m3.metric('İlk modele göre hücrelerde ortalama değişim', f"%{mp['mean_abs_change_%']}")
-        st.caption(f"Kaydedilen model: models/{r['path']} · tarih: {dt.datetime.now():%d.%m.%Y %H:%M}. "
+        st.caption(f"Kaydedilen model: models/{r['path']} · tarih: {r['bundle']['trained']}. "
                    'Güncellenmiş harita ve endeks bütün sekmelerde kullanılıyor.')
     elif 'fac_only' in st.session_state and E.map_state:
         st.subheader('Harita güncellendi')

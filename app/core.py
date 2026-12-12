@@ -1,6 +1,12 @@
 """Uygulamanın hesaplama çekirdeği. Hiçbir harici API kullanmaz: tüm katmanlar data/ ve app/assets/ klasöründen okunur."""
 from __future__ import annotations
 import json, io, datetime as dt
+from zoneinfo import ZoneInfo
+
+
+def now_tr():
+    """Sunucu UTC çalışıyor; tarihleri Türkiye saatiyle gösteriyoruz."""
+    return dt.datetime.now(ZoneInfo('Europe/Istanbul'))
 from pathlib import Path
 import numpy as np, pandas as pd, rasterio, joblib
 from rasterio.windows import Window
@@ -193,10 +199,16 @@ class Engine:
         return df[ok], errs
 
     def add_facilities(self, df: pd.DataFrame) -> int:
+        """Yeni tesisleri ekler; aynı türde 1 m içinde zaten olan tesis tekrar eklenmez. Eklenen sayıyı döndürür."""
         x, y = TO_UTM.transform(df.longitude.values, df.latitude.values)
+        n = 0
         for t, xi, yi in zip(df.tesis_turu, x, y):
-            self.extra_pois.append((FACILITY_TYPES[t], float(xi), float(yi)))
-        return len(df)
+            key = FACILITY_TYPES[t]
+            if any(k == key and abs(px - xi) < 1 and abs(py - yi) < 1 for k, px, py in self.extra_pois):
+                continue
+            self.extra_pois.append((key, float(xi), float(yi)))
+            n += 1
+        return n
 
     def _apply_pois(self, d: pd.DataFrame) -> pd.DataFrame:
         """Yüklenen tesisleri bir tablonun (eğitim verisi) mesafe sütunlarına uygular."""
@@ -275,7 +287,7 @@ class Engine:
                           'median': med, 'median_before': float(np.median(self._baseline)),
                           'mean_abs_change_%': float(np.mean(np.abs(change))), 'max_change_%': float(np.max(np.abs(change))),
                           'mahalle': mah.sort_values('endeks', ascending=False), 'values': v, 'reason': reason,
-                          'version': self.bundle['version'], 'time': dt.datetime.now().strftime('%d.%m.%Y %H:%M')}
+                          'version': self.bundle['version'], 'time': now_tr().strftime('%d.%m.%Y %H:%M')}
         return self.map_state
 
     def value_grid_geotiff(self) -> bytes:
@@ -314,13 +326,15 @@ class Engine:
         after = self.spatial_cv(self.model, comb, self.features)
         newm = clone(self.model).fit(comb[self.features], np.log(comb.unit_tl_m2.values))
         ver = len(self.history) + 1
-        stamp = dt.datetime.now().strftime('%Y%m%d_%H%M')
+        t_now = now_tr()
+        stamp = t_now.strftime('%Y%m%d_%H%M')          # dosya adı için
+        shown = t_now.strftime('%Y-%m-%d %H:%M')        # ekranda gösterilen
         bundle = {'model': newm, 'features': self.features, 'name': self.bundle['name'], 'version': f'v{ver}',
-                  'trained': stamp, 'metrics': after, 'n_train': len(comb)}
+                  'trained': shown, 'metrics': after, 'n_train': len(comb)}
         path = MODELS / f'model_v{ver}_{stamp}.joblib'
         joblib.dump(bundle, path)
         self.load_model(bundle); self.data = comb
-        self.history.append({'version': f'v{ver}', 'trained': stamp, 'n_train': len(comb), 'note': note})
+        self.history.append({'version': f'v{ver}', 'trained': shown, 'n_train': len(comb), 'note': note})
         ms = self.refresh_map(f'Model {bundle["version"]} ile yeniden hesaplandı')
         return {'before': before, 'after': after, 'old_model_on_new_data': old_on_new, 'path': path.name,
                 'version': f'v{ver}', 'bundle': bundle,
