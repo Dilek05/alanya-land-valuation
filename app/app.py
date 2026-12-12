@@ -3,7 +3,8 @@
 import json, io, datetime as dt
 import numpy as np, pandas as pd, streamlit as st, folium
 from streamlit_folium import st_folium
-from core import (Engine, IMAR, IMAR_TR, POI_LAYERS, FAIR_BAND, ASSETS, MODELS, DATA, template_csv, template_geojson)
+from core import (Engine, IMAR, IMAR_TR, POI_LAYERS, FACILITY_TYPES, FEATURE_COLS, FAIR_BAND, ASSETS, MODELS, DATA,
+                  template_csv, template_geojson, template_features_csv, template_facilities_csv, template_facilities_geojson)
 
 # ------------------------------------------------------------------ proje bilgileri
 PROJECT = 'A GIS and ML-Based Land Parcel Valuation System for Decision Support – Alanya'
@@ -49,6 +50,10 @@ with st.sidebar:
     overlay = st.radio('Bindirme katmanı', ['Tahmini değer (TL/m²)', 'Fiyat endeksi (medyan=100)', 'Yok'])
     st.divider()
     st.caption(f"Aktif model: **{E.bundle['name']} {E.bundle['version']}** · eğitim: {E.bundle['trained']}")
+    if E.map_state:
+        st.caption(f"🔄 Harita ve endeks güncel: {E.map_state['reason']} ({E.map_state['time']})")
+    if E.extra_pois:
+        st.caption(f"📍 Yüklenen tesis sayısı: {len(E.extra_pois)}")
 
 
 def base_map(zoom=10, center=CENTER):
@@ -56,17 +61,39 @@ def base_map(zoom=10, center=CENTER):
     if not use_basemap:
         m.get_root().html.add_child(folium.Element('<style>.leaflet-container{background:#eef2f5}</style>'))
     if overlay != 'Yok':
-        fn = 'value_overlay.png' if overlay.startswith('Tahmini') else 'index_overlay.png'
-        folium.raster_layers.ImageOverlay(str(ASSETS / fn), bounds=OV['bounds'], opacity=.75, name=overlay).add_to(m)
+        add_overlay(m, 'value' if overlay.startswith('Tahmini') else 'index', .75)
     folium.GeoJson(BOUNDARY, name='Alanya sınırı', style_function=lambda _: {'color': '#222', 'weight': 1.5, 'fill': False}).add_to(m)
+    add_facilities(m)
     return m
 
 
+def add_overlay(m, kind, opacity):
+    """Model güncellendiyse yeniden hesaplanan haritayı, yoksa hazır PNG'yi kullanır."""
+    if E.map_state:
+        folium.raster_layers.ImageOverlay(E.map_state[f'{kind}_rgba'], bounds=E.map_state['bounds'], opacity=opacity).add_to(m)
+    else:
+        fn = 'value_overlay.png' if kind == 'value' else 'index_overlay.png'
+        folium.raster_layers.ImageOverlay(str(ASSETS / fn), bounds=OV['bounds'], opacity=opacity).add_to(m)
+
+
+def add_facilities(m):
+    from core import TO_WGS
+    for key, x, y in E.extra_pois:
+        lon, lat = TO_WGS.transform(x, y)
+        folium.CircleMarker([lat, lon], radius=8, color='#ffffff', weight=3, fill=True, fill_color='#2b6cb0',
+                            fill_opacity=1, tooltip=f'Yüklenen tesis ({key.replace("dist_", "")})').add_to(m)
+
+
+def ranges():
+    return (E.map_state['value_range'], E.map_state['index_range']) if E.map_state else (OV['value_range'], OV['index_range'])
+
+
 def legend():
+    vr, ir = ranges()
     if overlay.startswith('Tahmini'):
-        lo, hi = OV['value_range']; st.caption(f'🟩 düşük ({tl(lo)} TL/m²) → 🟨 → 🟥 yüksek ({tl(hi)} TL/m²) · log ölçek')
+        lo, hi = vr; st.caption(f'🟩 düşük ({tl(lo)} TL/m²) → 🟨 → 🟥 yüksek ({tl(hi)} TL/m²) · log ölçek')
     elif overlay.startswith('Fiyat'):
-        lo, hi = OV['index_range']; st.caption(f'🟦 {lo:.0f} (medyanın altı) → ⬜ 100 (medyan) → 🟥 {hi:.0f} (medyanın üstü)')
+        lo, hi = ir; st.caption(f'🟦 {lo:.0f} (medyanın altı) → ⬜ 100 (medyan) → 🟥 {hi:.0f} (medyanın üstü)')
 
 
 tabs = st.tabs(['🗺️ Harita & tahmin', '⚖️ Adil fiyat kontrolü', '🔎 Arsa ara', '🧪 Senaryo', '📈 Fiyat endeksi',
@@ -162,7 +189,7 @@ with tabs[2]:
 
 # ================================================================== 4. SENARYO
 with tabs[3]:
-    st.markdown('**Ne olur?** Bir noktanın değerinin; imar değişikliği veya yakına yeni bir park, durak, okul, hastane ya da yol '
+    st.markdown('**Ne olur?** Bir noktanın değerinin; imar değişikliği veya yakına yeni bir park, durak/metro istasyonu, okul, hastane, üniversite ya da yol '
                 'yapılmasıyla nasıl değişeceğini görün. Önce haritada parselin yerine tıklayın.')
     st.caption('Not: İlan sayfalarında emsal/KAKS bilgisi tutarlı olarak yer almadığı için modelde emsal yok; '
                'emsal senaryosu yerine imar değişikliği senaryosu sunulur.')
@@ -199,49 +226,112 @@ with tabs[4]:
     e1, e2 = st.columns([2, 1])
     with e1:
         mi = folium.Map(location=CENTER, zoom_start=10, tiles='OpenStreetMap' if use_basemap else None)
-        folium.raster_layers.ImageOverlay(str(ASSETS / 'index_overlay.png'), bounds=OV['bounds'], opacity=.8).add_to(mi)
+        add_overlay(mi, 'index', .8)
         folium.GeoJson(BOUNDARY, style_function=lambda _: {'color': '#222', 'weight': 1.5, 'fill': False}).add_to(mi)
+        add_facilities(mi)
         st_folium(mi, height=520, use_container_width=True, returned_objects=[], key='map5')
-        lo, hi = OV['index_range']; st.caption(f'🟦 {lo:.0f} → ⬜ 100 → 🟥 {hi:.0f}')
+        lo, hi = ranges()[1]
+        st.caption(f'Lejant: 🟦 {lo:.0f} (medyanın altı) → ⬜ 100 (Alanya medyanı) → 🟥 {hi:.0f} (medyanın üstü)')
+        if E.map_state:
+            st.caption(f"Güncel harita: {E.map_state['reason']} · medyan {tl(E.map_state['median_before'])} → "
+                       f"{tl(E.map_state['median'])} TL/m²")
     with e2:
-        me = pd.read_csv(ASSETS / 'mahalle_endeks.csv')
         st.markdown('**Mahalle / köy endeksleri**')
-        st.dataframe(me[['name', 'endeks', 'tahmin_tl_m2']].rename(columns={'name': 'mahalle', 'tahmin_tl_m2': 'TL/m²'}),
-                     hide_index=True, width='stretch', height=480)
+        if E.map_state:
+            me = E.map_state['mahalle']
+            st.dataframe(me[['name', 'endeks', 'tahmin_tl_m2', 'degisim_%']].rename(
+                columns={'name': 'mahalle', 'tahmin_tl_m2': 'TL/m²', 'degisim_%': 'değişim %'}), hide_index=True, width='stretch', height=480)
+        else:
+            me = pd.read_csv(ASSETS / 'mahalle_endeks.csv')
+            st.dataframe(me[['name', 'endeks', 'tahmin_tl_m2']].rename(columns={'name': 'mahalle', 'tahmin_tl_m2': 'TL/m²'}),
+                         hide_index=True, width='stretch', height=480)
 
 # ================================================================== 6. YÜKLE & GÜNCELLE
 with tabs[5]:
-    st.markdown('Yeni ilanları şablona uygun **CSV** veya **GeoJSON** olarak yükleyin. Sistem kontrol eder, özellikleri '
-                'yerel katmanlardan hesaplar ve modeli yeniden eğitir.')
-    t1, t2 = st.columns(2)
-    t1.download_button('📄 CSV şablonu', template_csv(), 'alanya_upload_template.csv', 'text/csv')
-    t2.download_button('🗺️ GeoJSON şablonu', template_geojson(), 'alanya_upload_template.geojson', 'application/geo+json')
-    st.caption(f"Zorunlu: latitude, longitude, area_m2, price_tl, imar_durumu ({', '.join(IMAR)}). "
-               'İsteğe bağlı: hisseli (0/1), emlak_ofisi (0/1), ilan_tarihi.')
-    up = st.file_uploader('Dosya yükle', type=['csv', 'geojson', 'json'])
-    if up:
-        try:
-            df = E.read_upload(up.name, up.getvalue())
-        except Exception as ex:
-            st.error(f'Dosya okunamadı: {ex}'); df = None
-        if df is not None:
-            valid, errs = E.validate(df)
-            for e_ in errs: st.error(e_)
-            st.success(f'{len(valid)} / {len(df)} satır geçerli.')
-            if len(valid) and st.button('Özellikleri hesapla ve modeli yeniden eğit', type='primary'):
-                with st.spinner('Özellikler hesaplanıyor ve model eğitiliyor (mekânsal CV)…'):
-                    rows, dropped = E.featurize(valid)
-                    if dropped: st.warning(f'{dropped} satır uydu verisi kapsamı dışında kaldı.')
-                    res = E.retrain(rows)
-                st.session_state['retrain'] = res
+    st.markdown('İki tür veri yüklenebilir: **(A) yeni ilanlar** (etiketli veri) ve **(B) özellik verisi** (yeni park, durak, '
+                'okul vb. tesis katmanı). Dosyalar şablona göre kontrol edilir, özellikler yerel katmanlardan hesaplanır; '
+                'model yeniden eğitilir, harita ve fiyat endeksi yeniden üretilir.')
+    ua, ub = st.columns(2)
+    # ---------------- (A) ilanlar
+    with ua:
+        st.markdown('#### A · Yeni ilanlar')
+        t1, t2, t3 = st.columns(3)
+        t1.download_button('📄 CSV şablonu', template_csv(), 'alanya_ilan_sablonu.csv', 'text/csv')
+        t2.download_button('🗺️ GeoJSON şablonu', template_geojson(), 'alanya_ilan_sablonu.geojson', 'application/geo+json')
+        t3.download_button('🧮 Özellikli CSV şablonu', template_features_csv(), 'alanya_ilan_ozellikli_sablon.csv', 'text/csv')
+        st.caption(f"Zorunlu: latitude, longitude, area_m2, price_tl, imar_durumu ({', '.join(IMAR)}). "
+                   'İsteğe bağlı: hisseli (0/1), emlak_ofisi (0/1), ilan_tarihi. Ayrıca hazır özellik sütunları '
+                   '(ör. ndvi, dist_park) verilebilir; boş bırakılan özellik yerel katmanlardan hesaplanır.')
+        up = st.file_uploader('İlan dosyası', type=['csv', 'geojson', 'json'], key='up_list')
+        if up:
+            try:
+                df = E.read_upload(up.name, up.getvalue())
+            except Exception as ex:
+                st.error(f'Dosya okunamadı: {ex}'); df = None
+            if df is not None:
+                valid, errs, fcols = E.validate(df)
+                for e_ in errs: st.error(e_)
+                st.success(f'{len(valid)} / {len(df)} satır geçerli.' + (f' Dosyadan alınan özellikler: {", ".join(fcols)}' if fcols else ''))
+                if len(valid) and st.button('Özellikleri hesapla, modeli yeniden eğit', type='primary', key='btn_list'):
+                    with st.spinner('Özellikler hesaplanıyor, model eğitiliyor (mekânsal CV), harita yeniden üretiliyor…'):
+                        rows, dropped = E.featurize(valid, fcols)
+                        if dropped: st.warning(f'{dropped} satır uydu verisi kapsamı dışında kaldı.')
+                        st.session_state['retrain'] = E.retrain(rows, f'{len(rows)} yeni ilan ({up.name})')
+                    st.rerun()
+    # ---------------- (B) tesis katmanı
+    with ub:
+        st.markdown('#### B · Özellik verisi: tesis katmanı')
+        f1, f2 = st.columns(2)
+        f1.download_button('📄 Tesis CSV şablonu', template_facilities_csv(), 'alanya_tesis_sablonu.csv', 'text/csv')
+        f2.download_button('🗺️ Tesis GeoJSON şablonu', template_facilities_geojson(), 'alanya_tesis_sablonu.geojson', 'application/geo+json')
+        st.caption(f"Zorunlu: latitude, longitude, tesis_turu ({', '.join(FACILITY_TYPES)}). Yeni tesisler ilgili mesafe "
+                   'özelliğini (ör. parka uzaklık) her nokta için günceller.')
+        upf = st.file_uploader('Tesis dosyası', type=['csv', 'geojson', 'json'], key='up_fac')
+        if upf:
+            try:
+                fd = E.read_upload(upf.name, upf.getvalue())
+            except Exception as ex:
+                st.error(f'Dosya okunamadı: {ex}'); fd = None
+            if fd is not None:
+                fv, ferrs = E.validate_facilities(fd)
+                for e_ in ferrs: st.error(e_)
+                st.success(f'{len(fv)} / {len(fd)} tesis geçerli.')
+                also = st.checkbox('Modeli de yeniden eğit (eğitim verisinin mesafeleri de güncellenir)', value=True)
+                if len(fv) and st.button('Tesisleri ekle ve haritayı yeniden hesapla', type='primary', key='btn_fac'):
+                    with st.spinner('Mesafeler güncelleniyor, harita yeniden üretiliyor…'):
+                        n = E.add_facilities(fv)
+                        if also:
+                            st.session_state['retrain'] = E.retrain(None, f'{n} yeni tesis ({upf.name})')
+                        else:
+                            E.refresh_map(f'{n} yeni tesis eklendi'); st.session_state['fac_only'] = n
+                    st.rerun()
+    st.divider()
     if 'retrain' in st.session_state:
         r = st.session_state['retrain']
         st.subheader(f"Model güncellendi → {r['version']}")
-        cmp = pd.DataFrame([{'': 'Önce (eski veri, mekânsal CV)', **r['before']}, {'': 'Sonra (yeni veri dahil, mekânsal CV)', **r['after']}])
+        cmp = pd.DataFrame([{'': 'Önce (mekânsal CV)', **r['before']}, {'': 'Sonra (mekânsal CV)', **r['after']}])
         st.dataframe(cmp, hide_index=True, width='stretch')
         if r['old_model_on_new_data']:
             st.caption(f"Eski modelin yeni yüklenen ilanlardaki ortalama mutlak hatası: {tl(r['old_model_on_new_data']['MAE_TL'])} TL/m²")
-        st.caption(f"Kaydedilen dosya: models/{r['path']} · tarih: {dt.datetime.now():%d.%m.%Y %H:%M}")
+        mp = r['map']
+        m1, m2, m3 = st.columns(3)
+        m1.metric('Harita medyanı (ilk model)', f"{tl(mp['median_before'])} TL/m²")
+        m2.metric('Harita medyanı (güncel)', f"{tl(mp['median_after'])} TL/m²",
+                  f"{(mp['median_after'] / mp['median_before'] - 1) * 100:+.1f}%")
+        m3.metric('İlk modele göre hücrelerde ortalama değişim', f"%{mp['mean_abs_change_%']}")
+        st.caption(f"Kaydedilen model: models/{r['path']} · tarih: {dt.datetime.now():%d.%m.%Y %H:%M}. "
+                   'Güncellenmiş harita ve endeks bütün sekmelerde kullanılıyor.')
+    elif 'fac_only' in st.session_state and E.map_state:
+        st.subheader('Harita güncellendi')
+        st.caption(f"{st.session_state['fac_only']} tesis eklendi · hücrelerde ortalama değişim %{E.map_state['mean_abs_change_%']:.1f}")
+    if E.map_state:
+        st.markdown('**Güncellenmiş fiyat endeksi haritası**')
+        mu = folium.Map(location=CENTER, zoom_start=10, tiles='OpenStreetMap' if use_basemap else None)
+        add_overlay(mu, 'index', .8); add_facilities(mu)
+        st_folium(mu, height=380, use_container_width=True, returned_objects=[], key='map6')
+        st.markdown('**Model sürümleri**')
+        st.dataframe(pd.DataFrame(E.history).rename(columns={'version': 'sürüm', 'trained': 'tarih', 'n_train': 'eğitim satırı', 'note': 'not'}),
+                     hide_index=True, width='stretch')
         st.download_button('⬇️ Güncellenmiş eğitim verisi (CSV)', E.data.to_csv(index=False).encode(), 'training_data_updated.csv')
 
 # ================================================================== 7. MODEL & İNDİRME
@@ -258,7 +348,12 @@ with tabs[6]:
     d1, d2, d3 = st.columns(3)
     d1.download_button('İlan noktaları + tahminler (CSV)', L.drop(columns=[c for c in L.columns if c.startswith(('imar_',))]).to_csv(index=False).encode(),
                        'alanya_listings_predictions.csv')
-    d2.download_button('Değer grid’i (GeoTIFF, 30 m)', open(DATA / 'processed' / 'value_grid_30m.tif', 'rb').read(), 'alanya_value_grid_30m.tif')
-    d3.download_button('Mahalle endeksleri (CSV)', open(ASSETS / 'mahalle_endeks.csv', 'rb').read(), 'alanya_mahalle_endeks.csv')
+    if E.map_state:
+        d2.download_button('Güncel değer grid’i (GeoTIFF, 90 m)', E.value_grid_geotiff(), f"alanya_value_grid_{E.bundle['version']}.tif")
+        d3.download_button('Güncel mahalle endeksleri (CSV)', E.map_state['mahalle'].to_csv(index=False).encode(),
+                           f"alanya_mahalle_endeks_{E.bundle['version']}.csv")
+    else:
+        d2.download_button('Değer grid’i (GeoTIFF, 30 m)', open(DATA / 'processed' / 'value_grid_30m.tif', 'rb').read(), 'alanya_value_grid_30m.tif')
+        d3.download_button('Mahalle endeksleri (CSV)', open(ASSETS / 'mahalle_endeks.csv', 'rb').read(), 'alanya_mahalle_endeks.csv')
     st.caption('Veri kaynakları: ilanlar (sahibinden.com, emlakjet.com; 8 Aralık 2026, elle kaydedilen sayfalar) · Sentinel-2 L2A (ESA) · '
                'VIIRS DNB (NOAA) · Copernicus DEM GLO-30 · ESA WorldCover 2021 · GHSL P2023A (JRC) · OpenStreetMap katkıcıları.')
